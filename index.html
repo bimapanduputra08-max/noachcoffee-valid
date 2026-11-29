@@ -1036,6 +1036,68 @@
             text-decoration: none;
         }
         
+        /* Pemilih dua admin WhatsApp */
+        .wa-fab {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+        }
+
+        .wa-fab .whatsapp-btn {
+            position: static;
+            bottom: auto;
+            right: auto;
+            z-index: auto;
+            border: 0;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .wa-fab__menu {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .wa-fab.is-open .wa-fab__menu {
+            display: flex;
+        }
+
+        .wa-fab__opt {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 200px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            border-left: 4px solid #25D366;
+            background: #fff;
+            color: #2b2b2b;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+            transition: transform 0.25s ease;
+        }
+
+        .wa-fab__opt:hover {
+            transform: translateY(-2px);
+        }
+
+        .wa-fab__opt strong {
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .wa-fab__opt small {
+            font-size: 0.8rem;
+            color: #777;
+            letter-spacing: 0.02em;
+        }
+
         .whatsapp-btn:hover {
             background: #128C7E;
             transform: scale(1.1);
@@ -1633,6 +1695,14 @@
                             <textarea id="special" class="form-control" rows="3" placeholder="Contoh: Meja dekat jendela, perayaan ulang tahun, tempat duduk khusus, dll."></textarea>
                         </div>
                         
+                        <div class="form-group">
+                            <label for="adminTarget">Kirim ke Admin</label>
+                            <select id="adminTarget" class="form-control" required>
+                                <option value="628981501116">Admin 1 — 0898-1501-116</option>
+                                <option value="6285819816379" selected>Admin 2 — 0858-1981-6379</option>
+                            </select>
+                        </div>
+                        
                         <button type="submit" class="btn submit-btn">
                             <i class="fab fa-whatsapp"></i> Reservasi Sekarang via WhatsApp
                         </button>
@@ -1656,10 +1726,22 @@
         </div>
     </section>
 
-    <!-- WhatsApp Button -->
-    <a href="https://wa.me/6285819816379?text=Halo%20NOACH%20COFFEE%2C%20saya%20ingin%20bertanya%20tentang%20reservasi%20atau%20menu" target="_blank" class="whatsapp-btn">
-        <i class="fab fa-whatsapp"></i>
-    </a>
+    <!-- WhatsApp Button: pilih admin -->
+    <div class="wa-fab" id="waFab">
+        <div class="wa-fab__menu" id="waFabMenu">
+            <a class="wa-fab__opt" href="https://wa.me/628981501116?text=Halo%20NOACH%20COFFEE%2C%20saya%20ingin%20bertanya%20tentang%20reservasi%20atau%20menu" target="_blank" rel="noopener">
+                <strong>Admin 1</strong>
+                <small>0898-1501-116</small>
+            </a>
+            <a class="wa-fab__opt" href="https://wa.me/6285819816379?text=Halo%20NOACH%20COFFEE%2C%20saya%20ingin%20bertanya%20tentang%20reservasi%20atau%20menu" target="_blank" rel="noopener">
+                <strong>Admin 2</strong>
+                <small>0858-1981-6379</small>
+            </a>
+        </div>
+        <button type="button" class="whatsapp-btn" id="waFabBtn" aria-label="Chat WhatsApp - pilih admin" aria-expanded="false" aria-controls="waFabMenu">
+            <i class="fab fa-whatsapp"></i>
+        </button>
+    </div>
 
     <!-- Footer -->
     <footer>
@@ -1690,7 +1772,8 @@
                 <div class="footer-contact">
                     <h4>Contact</h4>
                     <p><i class="fas fa-map-marker-alt"></i>Jl. Insinyur H. Juanda No.28, Bekasi Timur</p>
-                    <p><i class="fas fa-phone"></i>+62 858-1981-6379</p>
+                    <p><i class="fas fa-phone"></i>Admin 1 · +62 898-1501-116</p>
+                    <p><i class="fas fa-phone"></i>Admin 2 · +62 858-1981-6379</p>
                     <p><i class="fas fa-clock"></i>09:00 - 01:00 (Setiap Hari)</p>
                     <p><i class="fas fa-envelope"></i>noachcoffee@gmail.com</p>
                 </div>
@@ -1789,6 +1872,27 @@
         });
         
         // Reservation Form WhatsApp Integration
+        // Tombol WhatsApp melayang: buka pilihan Admin 1 / Admin 2
+        (function () {
+            const fab = document.getElementById('waFab');
+            const btn = document.getElementById('waFabBtn');
+            if (!fab || !btn) return;
+            const close = () => {
+                fab.classList.remove('is-open');
+                btn.setAttribute('aria-expanded', 'false');
+            };
+            btn.addEventListener('click', function () {
+                const open = fab.classList.toggle('is-open');
+                btn.setAttribute('aria-expanded', String(open));
+            });
+            document.addEventListener('click', function (e) {
+                if (!fab.contains(e.target)) close();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') close();
+            });
+        })();
+
         document.getElementById('reservationForm').addEventListener('submit', function(e) {
             e.preventDefault();
             
@@ -1826,8 +1930,12 @@ Permintaan Khusus: ${special || '-'}`;
             // Encode message for WhatsApp URL
             const encodedMessage = encodeURIComponent(fullMessage);
             
-            // Create WhatsApp URL with phone number
-            const whatsappUrl = `https://wa.me/6285819816379?text=${encodedMessage}`;
+            // Nomor admin tujuan (Admin 1 / Admin 2)
+            const adminEl = document.getElementById('adminTarget');
+            const adminNumber = adminEl && adminEl.value ? adminEl.value : '6285819816379';
+
+            // Create WhatsApp URL with selected admin number
+            const whatsappUrl = `https://wa.me/${adminNumber}?text=${encodedMessage}`;
             
             // Open WhatsApp in new tab
             window.open(whatsappUrl, '_blank');
